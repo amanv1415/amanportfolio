@@ -526,6 +526,7 @@ ul {
 .hero-img-wrapper img {
   width: 80%;
   height: 80%;
+  border-radius: 75px;
   object-fit: contain;
   position: relative;
   z-index: 1;
