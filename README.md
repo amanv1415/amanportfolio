@@ -13,7 +13,7 @@ A modern, responsive personal portfolio website built with **HTML5**, **CSS3**, 
 - Stat counter animations
 - Floating particle background
 - Sticky navigation with active section highlighting
-- Contact form with EmailJS integration
+- Contact form with Web3Forms integration
 - Google Maps embed
 - Downloadable resume/CV button
 - Page loading animation
@@ -32,7 +32,7 @@ portfolio/
 ├── assets/
 │   ├── images/             # Put your profile photo & project screenshots here
 │   └── resume/
-│       └── resume.pdf      # Your CV/resume PDF file
+│       └── DeltaX.pdf      # Your CV/resume PDF file
 └── README.md
 ```
 
@@ -51,20 +51,10 @@ Open `index.html` and replace:
 - **Resume** — Drop your PDF into `assets/resume/resume.pdf`
 - **Google Map** — Update the `<iframe>` embed URL for your location
 
-### 2. Set Up EmailJS (Contact Form)
+### 2. Set Up Web3Forms (Contact Form)
 
-1. Go to [emailjs.com](https://www.emailjs.com) and create a free account
-2. **Add an Email Service** (e.g. Gmail)
-3. **Create an Email Template** using these variables:
-   - `{{from_name}}` — sender's name
-   - `{{from_email}}` — sender's email
-   - `{{message}}` — the message
-4. Open `js/main.js` and replace:
-   ```js
-   const EMAILJS_PUBLIC_KEY  = "YOUR_PUBLIC_KEY";
-   const EMAILJS_SERVICE_ID  = "YOUR_SERVICE_ID";
-   const EMAILJS_TEMPLATE_ID = "YOUR_TEMPLATE_ID";
-   ```
+1. Go to [Web3Forms](https://web3forms.com) and create an access key.
+2. Replace the `access_key` hidden input value in `index.html`.
 
 ### 3. Preview Locally
 

@@ -1,6 +1,16 @@
+import { Redis } from "@upstash/redis";
+
 export default async function handler(req, res) {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
+    res.status(405).json({ error: "Method Not Allowed" });
+    return;
+  }
+
+  if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) {
+    res.status(500).json({ error: "Visitor counter is not configured." });
+    return;
+  }
 
   const ip =
     req.headers["x-forwarded-for"]?.split(",")[0]?.trim() ||
@@ -11,52 +21,22 @@ export default async function handler(req, res) {
   const visitorKey = `visitor:${ip}:${today}`;
 
   try {
-    // Check if this visitor already counted today
-    const check = await fetch(`${url}/get/${visitorKey}`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    const exists = await check.json();
+    const redis = Redis.fromEnv();
+    const firstVisitToday = await redis.set(visitorKey, "1", { nx: true, ex: 86400 });
 
     let count;
-
-    if (exists.result === null) {
-      // First visit today
-      await fetch(`${url}/set/${visitorKey}/1`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      // Expire after 24 hours (86400 seconds)
-      await fetch(`${url}/expire/${visitorKey}/86400`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      const inc = await fetch(`${url}/incr/portfolio-visits`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      const incData = await inc.json();
-      count = incData.result;
+    if (firstVisitToday === "OK") {
+      count = await redis.incr("portfolio-visits");
     } else {
-      // Already visited today
-      const total = await fetch(`${url}/get/portfolio-visits`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      const totalData = await total.json();
-      count = totalData.result;
+      count = (await redis.get("portfolio-visits")) || 0;
     }
 
+    count = Number(count);
+    if (!Number.isFinite(count)) {
+      count = 0;
+    }
+
+    res.setHeader("Cache-Control", "no-store");
     res.status(200).json({ count });
 
   } catch (err) {

@@ -108,7 +108,14 @@ function longestStreak(calendarStrings) {
   const activeDays = new Set();
 
   for (const calendarString of calendarStrings) {
-    const calendar = JSON.parse(calendarString || "{}");
+    let calendar;
+    try {
+      calendar = typeof calendarString === "string"
+        ? JSON.parse(calendarString || "{}")
+        : calendarString || {};
+    } catch {
+      calendar = {};
+    }
 
     for (const timestamp of Object.keys(calendar)) {
       activeDays.add(Math.floor(Number(timestamp) / 86400));
@@ -143,12 +150,15 @@ async function getLeetCodeStats() {
     throw new Error("LeetCode user was not found.");
   }
 
-  const activeYears = user.userCalendar.activeYears || [currentYear];
+  const calendar = user.userCalendar || {};
+  const activeYears = Array.isArray(calendar.activeYears) && calendar.activeYears.length
+    ? calendar.activeYears
+    : [currentYear];
 
   const calendarResults = await Promise.allSettled(
     activeYears.map(async (year) => {
       if (year === currentYear) {
-        return user.userCalendar.submissionCalendar;
+        return calendar.submissionCalendar || "{}";
       }
 
       const yearData = await graphQL(calendarQuery, { username, year });
@@ -161,13 +171,18 @@ async function getLeetCodeStats() {
     .filter((result) => result.status === "fulfilled")
     .map((result) => result.value);
 
-  const accepted = user.submitStats.acSubmissionNum;
-  const submissions = user.submitStats.totalSubmissionNum;
+  const submitStats = user.submitStats || {};
+  const accepted = Array.isArray(submitStats.acSubmissionNum)
+    ? submitStats.acSubmissionNum
+    : [];
+  const submissions = Array.isArray(submitStats.totalSubmissionNum)
+    ? submitStats.totalSubmissionNum
+    : [];
   const allSubmissions = findDifficulty(submissions, "All");
 
   return {
     username: user.username,
-    profileRank: user.profile.ranking || 0,
+    profileRank: user.profile?.ranking || 0,
     totalSubmissions: allSubmissions.submissions || 0,
 
     solved: {
@@ -183,16 +198,16 @@ async function getLeetCodeStats() {
       hard: findDifficulty(data.allQuestionsCount, "Hard").count || 0,
     },
 
-    currentStreak: user.userCalendar.streak || 0,
+    currentStreak: calendar.streak || 0,
     maxStreak: longestStreak(calendars),
 
-    badges: user.badges.slice(0, 6).map((badge) => ({
+    badges: (Array.isArray(user.badges) ? user.badges : []).slice(0, 6).map((badge) => ({
       name: badge.displayName,
       icon: badge.icon,
       createdAt: badge.creationDate,
     })),
 
-    recentSolved: data.recentAcSubmissionList.map((problem) => ({
+    recentSolved: (Array.isArray(data.recentAcSubmissionList) ? data.recentAcSubmissionList : []).map((problem) => ({
       title: problem.title,
       titleSlug: problem.titleSlug,
       timestamp: problem.timestamp,

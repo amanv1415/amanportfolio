@@ -11,7 +11,12 @@ window.scrollTo(0, 0);
 
 document.addEventListener("DOMContentLoaded", () => {
   /* ------- Initialize Lucide Icons ------- */
-  lucide.createIcons();
+  const refreshIcons = () => {
+    if (window.lucide && typeof window.lucide.createIcons === "function") {
+      window.lucide.createIcons();
+    }
+  };
+  refreshIcons();
 
   /* ------- THEME TOGGLE ------- */
   const themeToggle = document.getElementById("theme-toggle");
@@ -53,7 +58,7 @@ document.addEventListener("DOMContentLoaded", () => {
     setTimeout(() => {
       document.documentElement.setAttribute("data-theme", next);
       localStorage.setItem("theme", next);
-      lucide.createIcons();
+      refreshIcons();
     }, 300);
 
     // Remove overlay after animation
@@ -71,15 +76,19 @@ document.addEventListener("DOMContentLoaded", () => {
   const navMenu = document.getElementById("nav-menu");
 
   hamburger.addEventListener("click", () => {
-    hamburger.classList.toggle("active");
-    navMenu.classList.toggle("open");
+    const isOpen = navMenu.classList.toggle("open");
+    hamburger.classList.toggle("active", isOpen);
+    hamburger.setAttribute("aria-expanded", String(isOpen));
   });
+
+  hamburger.setAttribute("aria-expanded", "false");
 
   // Close menu on link click
   navMenu.querySelectorAll(".nav-link").forEach((link) => {
     link.addEventListener("click", () => {
       hamburger.classList.remove("active");
       navMenu.classList.remove("open");
+      hamburger.setAttribute("aria-expanded", "false");
     });
   });
 
@@ -145,7 +154,7 @@ document.addEventListener("DOMContentLoaded", () => {
     "Problem Solver",
   ];
   const typedEl = document.getElementById("typed-tagline");
-  let taglineIndex = 1;
+  let taglineIndex = 0;
   let charIndex = 0;
   let isDeleting = false;
 
@@ -291,6 +300,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
+      activeRequestId++;
       leetModal.classList.add("hidden");
       leetModal.setAttribute("aria-hidden", "true");
       leetButton.setAttribute("aria-expanded", "false");
@@ -531,13 +541,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   /* ------- BACK TO TOP ------- */
   const backToTop = document.getElementById("back-to-top");
-  window.addEventListener("scroll", () => {
-    backToTop.classList.toggle("visible", window.scrollY > 500);
-  });
+  if (backToTop) {
+    window.addEventListener("scroll", () => {
+      backToTop.classList.toggle("visible", window.scrollY > 500);
+    });
 
-  backToTop.addEventListener("click", () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  });
+    backToTop.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
 
   /* ------- CONTACT FORM — Web3Forms ------- */
   // -------------------------------------------------
@@ -552,7 +564,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const contactForm = document.getElementById("contact-form");
   const formStatus = document.getElementById("form-status");
   const submitBtn = document.getElementById("submit-btn");
+  let statusTimer = null;
 
+  if (contactForm && formStatus && submitBtn) {
   contactForm.addEventListener("submit", async (e) => {
     e.preventDefault();
 
@@ -584,7 +598,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     submitBtn.disabled = true;
     submitBtn.innerHTML = '<i data-lucide="loader-2"></i> Sending...';
-    lucide.createIcons();
+    refreshIcons();
 
     try {
       const response = await fetch("https://api.web3forms.com/submit", {
@@ -614,17 +628,21 @@ document.addEventListener("DOMContentLoaded", () => {
     } finally {
       submitBtn.disabled = false;
       submitBtn.innerHTML = '<i data-lucide="send"></i> Send Message';
-      lucide.createIcons();
+      refreshIcons();
     }
   });
 
   function showStatus(msg, type) {
+    if (statusTimer) {
+      clearTimeout(statusTimer);
+    }
     formStatus.textContent = msg;
     formStatus.className = "form-status " + type;
-    setTimeout(() => {
+    statusTimer = setTimeout(() => {
       formStatus.textContent = "";
       formStatus.className = "form-status";
     }, 5000);
+  }
   }
 });
 
@@ -640,8 +658,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         const response = await fetch("/api/visit");
 
         const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Visitor count unavailable");
 
-        visitorCounter.textContent = `${data.count.toLocaleString()} Visitors`;
+        const count = Number(data.count);
+        visitorCounter.textContent = `${Number.isFinite(count) ? count.toLocaleString() : "0"} Visitors`;
 
     } catch (error) {
 

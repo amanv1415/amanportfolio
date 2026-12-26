@@ -65,11 +65,20 @@ async function loadLeetCodeStats() {
   content.innerHTML = "";
 
   try {
-    const response = await fetch("/api/leetcode", {
-      cache: "no-store",
-    });
+    let response;
+    let data;
 
-    const data = await response.json();
+    try {
+      response = await fetch("/api/leetcode", { cache: "no-store" });
+      data = await response.json();
+    } catch (error) {
+      const isLocalHost =
+        window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+      if (!isLocalHost) throw error;
+
+      response = await fetch("http://localhost:3000/api/leetcode", { cache: "no-store" });
+      data = await response.json();
+    }
 
     if (!response.ok) {
       throw new Error(data.error || "Could not load data.");
